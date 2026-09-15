@@ -1,0 +1,12 @@
+playwright>=1.40
+pymysql>=1.1
+paramiko>=3.4
+openpyxl>=3.1
+httpx>=0.27
+loguru>=0.7
+python-dotenv>=1.0
+pyyaml>=6.0
+pycryptodome>=3.20
+pytest>=8.0
+pytest-asyncio>=0.23
+pyinstaller>=6.0

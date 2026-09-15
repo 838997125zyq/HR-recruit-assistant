@@ -1,0 +1,124 @@
+# 配置模板：复制为 config.yaml 后按实际环境填写
+#   copy config\config.example.yaml config\config.yaml
+# 敏感值（密码 / app_secret / api_key）统一走 config/.env 注入，见 ${...} 占位符
+
+pipeline:
+  scrape_per_position: 300
+  select_per_position: 30
+  select_top_ratio: 0.10
+  max_age: 36
+  exclude_tags: ["已看", "已获取电话", "已投递", "已聊", "已沟通"]
+  jd_excel_path: "config/jd.xlsx"
+  jd_sheet_name: "招聘需求"
+  output_root: "output/pipeline"
+  resume_pdf_dir: "data/resumes"
+
+recruitment_requirements:
+  base_name: "招聘需求系统"
+  table_name: "招聘需求填报"
+  base_id: "YOUR_DINGTALK_BASE_ID"
+  table_id: "YOUR_TABLE_ID"
+  active_status: "招聘中"
+  fields:
+    position: "招聘岗位"
+    position_51job: "前程无忧发布职位名称"
+    headcount: "需求人数"
+    qualification: "任职资格"
+    keywords: "搜索简历关键词"
+    remark: "备注"
+    status: "岗位状态"
+  field_ids:
+    position: "FIELD_ID_POSITION"
+    position_51job: "FIELD_ID_POSITION_51JOB"
+    headcount: "FIELD_ID_HEADCOUNT"
+    qualification: "FIELD_ID_QUALIFICATION"
+    keywords: "FIELD_ID_KEYWORDS"
+    remark: "FIELD_ID_REMARK"
+    status: "FIELD_ID_STATUS"
+
+ai_scoring:
+  enabled: true
+  batch_size: 3              # 精评批次大小，5 人 prompt/输出过长易触发 ReadTimeout，降到 3 稳定
+  ranking_batch_threshold: 10 # 粗排批次阈值：实测10人稳定，失败自动拆小
+  positions_concurrency: 2   # 同时跑评分的岗位数（降到 2 避免 QPS 叠加：2 岗位 × 3 精评 = 6 并发）
+  cache_enabled: true
+  score_min: 0
+  score_max: 100
+  dingtalk_field_ids:
+    score_qualification_match: "FIELD_ID_SCORE_QUALIFICATION"
+    score_experience_match: "FIELD_ID_SCORE_EXPERIENCE"
+    score_skill_match: "FIELD_ID_SCORE_SKILL"
+    score_stability_risk: "FIELD_ID_SCORE_STABILITY"
+    score_communication_priority: "FIELD_ID_SCORE_COMMUNICATION"
+  dimensions:
+    qualification_match: "任职资格匹配"
+    experience_match: "经验匹配"
+    skill_match: "技能匹配"
+    stability_risk: "稳定性/风险"
+    communication_priority: "沟通优先级"
+
+scoring:
+  weights:
+    work_exp: 25
+    edu: 15
+    skills: 25
+    salary: 20
+    distance: 15
+  default_requirements:
+    work_years_min: 2
+    salary_range: [6000, 15000]
+  distance_source: "51job_list_card"
+
+llm:
+  provider: "volcengine_ark"
+  endpoint: "https://ark.cn-beijing.volces.com/api/coding/v3/chat/completions"
+  api_key: "${ARK_API_KEY}"
+  model: "ark-code-latest"
+  concurrency: 5
+  max_retries: 3
+  timeout_seconds: 300
+  comment_target_chars: 50
+
+sftp:
+  host: "YOUR_SERVER_IP"     # 云服务器公网 IP
+  port: 22
+  user: "root"
+  password: "${SFTP_PASSWORD}"
+  remote_dir: "/data/resumes"
+
+dingtalk:
+  base_id: "${DINGTALK_BASE_ID}"
+  table_id: "${DINGTALK_TABLE_ID}"
+  app_key: "${DINGTALK_APP_KEY}"
+  app_secret: "${DINGTALK_APP_SECRET}"
+  storage_endpoint: "https://oapi.dingtalk.com/v1.0/storage/upload"
+  records_endpoint: "https://oapi.dingtalk.com/v1.0/iml/batch/insert"
+
+dws:
+  binary_path: "/usr/local/bin/dws"
+  command_template: "dws upload --candidates {json} --pdf-dir {pdf_dir} --base {base} --table {table}"
+
+playwright:
+  headless: false
+  slow_mo: 100
+  storage_state_path: "storage_state.json"
+  anti_ban:
+    min_delay_sec: 2
+    max_delay_sec: 6
+    per_position_max_retries: 3
+
+step6_say_hi:
+  total_quota: 200            # 剩余 Hi聊点数（用完为止）
+  click_min_delay_sec: 3      # 点击间最小间隔
+  click_max_delay_sec: 8      # 点击间最大间隔
+  break_every: 50             # 每打 N 个休息一次
+  break_seconds: 30           # 单次休息秒数
+  detail_load_seconds: 4      # 详情页加载等待
+  search_load_seconds: 5      # 搜索结果加载等待
+  im_panel_wait_seconds: 5    # 点 Hi 后等 IM 侧栏切到目标对话
+  send_after_hi_delay_sec: 2  # 输入完话术后稍停再点发送
+  dingtalk_writeback_batch: 50
+  dingtalk_writeback_interval_sec: 0.5
+  dingtalk_field_say_hi_status: "打招呼状态"  # 钉钉表中字段名（用户已手动添加）
+  keep_browser_open: true     # 打招呼完成后不自动关闭浏览器，保持窗口供人工核查回复；手动关窗后程序退出（最长等 1 小时）
+  fixed_greeting: "您好，我们公司处于快速扩张期，业务稳定、成长空间大：①新人能独立负责项目，成长快；②团队扁平、氛围友好；③注重工作与生活平衡。看您经历挺匹配，方便聊聊吗？回1我发详细JD。"

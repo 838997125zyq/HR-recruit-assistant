@@ -1,0 +1,32 @@
+# ── 密钥与账号（仅提交 *.example 模板） ──
+config/.env
+config/config.yaml
+config/51job_account.yaml
+config/*.xlsx
+storage_state.json
+
+# ── 打包 / 构建产物 ──
+build/
+dist/
+dist_backup/
+*.spec
+
+# ── 运行输出与临时文件 ──
+output/
+_test_profile/
+/_*.json
+/*.png
+*.log
+
+# ── Python ──
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# ── 工具 / 系统 ──
+.coaligne/
+.DS_Store
+
+# ── 文档内真实页面截图（含候选人隐私，公开仓库不放） ──
+docs/manual_screenshots/
